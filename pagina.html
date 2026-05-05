@@ -79,6 +79,10 @@
         .original-price { text-decoration: line-through; opacity: 0.5; font-size: 12px; color: #64748b; }
         .discount-price { color: #ef4444; font-weight: bold; font-size: 18px; }
         .price-container { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .delivery-options { display: flex; gap: 10px; margin-top: 10px; }
+        .delivery-btn { flex: 1; padding: 12px; border: 2px solid #e5e7eb; border-radius: 12px; background: #f8f9ff; color: #1e293b; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .delivery-btn.active { border-color: #6366f1; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; }
+        .delivery-info { font-size: 13px; color: #64748b; margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -186,9 +190,16 @@
             <!-- Los items del carrito aparecerán aquí -->
         </div>
         <div class="card">
+            <p class="section-title">🚚 Retiro o Delivery</p>
+            <div class="delivery-options">
+                <button id="pickupBtn" class="delivery-btn" onclick="selectDeliveryMethod('pickup')">Retiro</button>
+                <button id="deliveryBtn" class="delivery-btn active" onclick="selectDeliveryMethod('delivery')">Delivery</button>
+            </div>
+            <p id="deliveryMethodInfo" class="delivery-info">El pedido llegará a tu dirección en Barrio Constituyentes.</p>
+        </div>
+        <div class="card">
             <p><strong>Total: $</strong><span id="totalPrice">0</span></p>
         </div>
-        <p>📍 Envío a: Barrio Constituyentes, Santa Fe</p>
         <button class="btn" onclick="confirmOrder()">Confirmar Compra</button>
         <button class="btn" style="background: linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%);" onclick="showScreen('detail')">Seguir comprando</button>
         <button class="btn" style="background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);" onclick="clearCart(); showScreen('home')">Cancelar</button>
@@ -258,6 +269,7 @@
 
 <script>
     let cart = [];
+    let deliveryMethod = 'delivery';
     
     let storesData = {
         bakery: {
@@ -393,10 +405,20 @@
     function updateCartDisplay() {
         const cartItemsContainer = document.getElementById('cartItems');
         const totalPriceSpan = document.getElementById('totalPrice');
+        const deliveryInfo = document.getElementById('deliveryMethodInfo');
+        const pickupBtn = document.getElementById('pickupBtn');
+        const deliveryBtn = document.getElementById('deliveryBtn');
         
         if (cart.length === 0) {
             cartItemsContainer.innerHTML = '<p style="text-align: center; color: #999;">Tu carrito está vacío</p>';
             totalPriceSpan.textContent = '0';
+            if (deliveryInfo) {
+                deliveryInfo.textContent = 'Seleccioná retiro o delivery cuando agregues productos al carrito.';
+            }
+            if (pickupBtn && deliveryBtn) {
+                pickupBtn.classList.remove('active');
+                deliveryBtn.classList.remove('active');
+            }
             return;
         }
         
@@ -425,6 +447,30 @@
         
         cartItemsContainer.innerHTML = html;
         totalPriceSpan.textContent = total;
+        updateDeliveryDisplay();
+    }
+
+    function selectDeliveryMethod(method) {
+        deliveryMethod = method;
+        updateDeliveryDisplay();
+    }
+
+    function updateDeliveryDisplay() {
+        const deliveryInfo = document.getElementById('deliveryMethodInfo');
+        const pickupBtn = document.getElementById('pickupBtn');
+        const deliveryBtn = document.getElementById('deliveryBtn');
+        
+        if (!deliveryInfo || !pickupBtn || !deliveryBtn) return;
+        
+        if (deliveryMethod === 'pickup') {
+            pickupBtn.classList.add('active');
+            deliveryBtn.classList.remove('active');
+            deliveryInfo.textContent = 'Elegiste retirar el pedido en el local. Lo vas a buscar cuando esté listo.';
+        } else {
+            deliveryBtn.classList.add('active');
+            pickupBtn.classList.remove('active');
+            deliveryInfo.textContent = 'Elegiste delivery. El pedido llegará a tu dirección en Barrio Constituyentes.';
+        }
     }
 
     function increaseQuantity(index) {
@@ -460,7 +506,8 @@
             return;
         }
         const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-        alert(`¡Pedido confirmado por $${total}! El comerciante recibirá tu orden en breve.`);
+        const methodText = deliveryMethod === 'pickup' ? 'retiro' : 'delivery';
+        alert(`¡Pedido confirmado por $${total}! Método: ${methodText}. El comerciante recibirá tu orden en breve.`);
         clearCart();
         showScreen('home');
     }
