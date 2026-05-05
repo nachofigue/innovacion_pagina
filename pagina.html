@@ -64,7 +64,7 @@
         .edit-btn:hover { transform: translateY(-2px); }
         
         .store-list { margin-top: 15px; }
-        .store-item { background: linear-gradient(135deg, #f8f9ff 0%, #fff5f7 100%); padding: 12px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.08); transition: all 0.3s; }
+        .store-item { background: linear-gradient(135deg, #f8f9ff 0%, #fff5f7 100%); padding: 12px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.08); transition: all 0.3s; cursor: pointer; }
         .store-item:hover { transform: translateX(4px); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
         .store-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
         .store-name { font-weight: bold; color: #1e293b; font-size: 14px; }
@@ -104,7 +104,7 @@
         <div style="margin-top: 20px;">
             <h3 style="color: #6366f1; margin-bottom: 12px;">🏪 Comercios Abiertos</h3>
             <div class="store-list">
-                <div class="store-item">
+                <div class="store-item" onclick="viewGrocery()">
                     <div class="store-header">
                         <span class="store-name">Almacén "La Esquina"</span>
                         <span class="store-status">ABIERTO</span>
@@ -115,7 +115,7 @@
                     </div>
                 </div>
                 
-                <div class="store-item">
+                <div class="store-item" onclick="viewBakery()">
                     <div class="store-header">
                         <span class="store-name">Panadería "El Sol"</span>
                         <span class="store-status">ABIERTO</span>
@@ -126,7 +126,7 @@
                     </div>
                 </div>
                 
-                <div class="store-item">
+                <div class="store-item" onclick="viewVegetables()">
                     <div class="store-header">
                         <span class="store-name">Verdulería "Fresco"</span>
                         <span class="store-status">ABIERTO</span>
@@ -137,7 +137,7 @@
                     </div>
                 </div>
                 
-                <div class="store-item">
+                <div class="store-item" onclick="viewButcher()">
                     <div class="store-header">
                         <span class="store-name">Carnicería "Premium"</span>
                         <span class="store-status">ABIERTO</span>
@@ -148,7 +148,7 @@
                     </div>
                 </div>
                 
-                <div class="store-item">
+                <div class="store-item" onclick="viewPharmacy()">
                     <div class="store-header">
                         <span class="store-name">Farmacia "Salud"</span>
                         <span class="store-status">ABIERTO</span>
@@ -299,6 +299,13 @@
                 { name: "Asado de Tira kg", price: 2500, isOffer: false },
                 { name: "Carne Molida kg", price: 1800, isOffer: false }
             ]
+        },
+        pharmacy: {
+            title: "Farmacia Salud",
+            products: [
+                { name: "Paracetamol 500mg", price: 950, isOffer: false },
+                { name: "Protector Labial", price: 650, isOffer: false }
+            ]
         }
     };
 
@@ -373,6 +380,11 @@
     
     function viewButcher() {
         renderStoreProducts('butcher');
+        showScreen('detail');
+    }
+
+    function viewPharmacy() {
+        renderStoreProducts('pharmacy');
         showScreen('detail');
     }
 
