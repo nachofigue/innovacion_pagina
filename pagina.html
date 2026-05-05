@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prototipo - Vecino Cercano</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --bg: #f0f9ff;
+            --text: #1e293b;
+            --accent1: #f97316;
+            --accent2: #10b981;
+            --accent3: #f43f5e;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: var(--text); min-height: 100vh; }
+        .app-container { max-width: 400px; height: 700px; margin: 20px auto; background: white; border-radius: 30px; border: 8px solid #333; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .screen { display: none; height: 100%; overflow-y: auto; padding: 20px; box-sizing: border-box; }
+        .screen.active { display: block; }
+        
+        header { text-align: center; padding: 15px 0; background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%); color: white; margin: -20px -20px 20px -20px; padding: 20px; border-radius: 0; }
+        header h2 { margin: 0; font-size: 24px; }
+        .btn { background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; cursor: pointer; font-size: 16px; margin-top: 10px; font-weight: 600; transition: transform 0.2s; }
+        .btn:hover { transform: translateY(-2px); }
+        .card { border: 2px solid #e5e7eb; padding: 15px; border-radius: 12px; margin-bottom: 15px; cursor: pointer; transition: all 0.3s; background: linear-gradient(135deg, #f8f9ff 0%, #fff5f7 100%); }
+        .card:hover { border-color: #6366f1; box-shadow: 0 8px 16px rgba(99, 102, 241, 0.2); transform: translateY(-4px); }
+        .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .category-item { padding: 25px 15px; text-align: center; border-radius: 12px; font-weight: bold; cursor: pointer; transition: all 0.3s; color: white; font-size: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .category-item:nth-child(1) { background: linear-gradient(135deg, #f97316 0%, #fb923c 100%); }
+        .category-item:nth-child(2) { background: linear-gradient(135deg, #ec4899 0%, #f472b6 100%); }
+        .category-item:nth-child(3) { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+        .category-item:nth-child(4) { background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%); }
+        .category-item:hover { transform: translateY(-6px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+        
+        .footer-nav { background: linear-gradient(135deg, #f8f9ff 0%, #fff5f7 100%); border-top: 2px solid #e5e7eb; display: flex; justify-content: space-around; padding: 12px 0; position: absolute; bottom: 0; width: 100%; }
+        .nav-item { cursor: pointer; color: #6366f1; font-size: 12px; font-weight: 600; transition: all 0.2s; }
+        .nav-item:hover { color: #ec4899; }
+        
+        .quantity-control { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 10px; }
+        .qty-btn { background: #e5e7eb; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; color: #333; transition: all 0.2s; }
+        .qty-btn:hover { background: #6366f1; color: white; }
+        .qty-display { font-weight: bold; min-width: 30px; text-align: center; }
+        .cart-item { background: linear-gradient(135deg, #f8f9ff 0%, #fff5f7 100%); padding: 12px; border-radius: 10px; margin-bottom: 10px; border: 2px solid #e5e7eb; }
+        .cart-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .cart-item-name { font-weight: bold; color: #1e293b; }
+        .cart-item-price { color: #6366f1; font-weight: bold; }
+        .cart-item-qty { display: flex; align-items: center; gap: 8px; justify-content: center; margin-top: 8px; }
+        .remove-btn { background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .remove-btn:hover { background: #dc2626; }
+        
+        .profile-header { text-align: center; margin-bottom: 20px; }
+        .avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 36px; margin: 0 auto 10px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+        .profile-name { font-size: 20px; font-weight: bold; color: #1e293b; margin: 5px 0; }
+        .profile-email { font-size: 12px; color: #64748b; margin-bottom: 15px; }
+        .section-title { font-weight: bold; color: #6366f1; margin-top: 20px; margin-bottom: 10px; font-size: 14px; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+        .info-row { display: flex; justify-content: space-between; padding: 10px; background: linear-gradient(135deg, #f8f9ff 0%, #fff5f7 100%); border-radius: 8px; margin-bottom: 8px; border: 1px solid #e5e7eb; }
+        .info-label { color: #64748b; font-size: 13px; font-weight: 600; }
+        .info-value { color: #1e293b; font-weight: bold; }
+        .order-item { background: linear-gradient(135deg, #f8f9ff 0%, #fff5f7 100%); padding: 12px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #6366f1; }
+        .order-date { font-size: 12px; color: #64748b; }
+        .order-amount { font-weight: bold; color: #10b981; }
+        .edit-btn { background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; margin-top: 10px; transition: all 0.2s; }
+        .edit-btn:hover { transform: translateY(-2px); }
+        
+        .store-list { margin-top: 15px; }
+        .store-item { background: linear-gradient(135deg, #f8f9ff 0%, #fff5f7 100%); padding: 12px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #10b981; box-shadow: 0 2px 8px rgba(0,0,0,0.08); transition: all 0.3s; }
+        .store-item:hover { transform: translateX(4px); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
+        .store-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .store-name { font-weight: bold; color: #1e293b; font-size: 14px; }
+        .store-status { background: #10b981; color: white; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; }
+        .store-details { font-size: 12px; color: #64748b; display: flex; justify-content: space-between; margin-top: 6px; }
+        .store-hours { color: #6366f1; font-weight: 600; }
+        .store-distance { color: #ec4899; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+        
+        .product-offer { background: linear-gradient(135deg, #fef3c7 0%, #fde047 100%) !important; border: 2px solid #f59e0b !important; }
+        .product-offer-badge { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); color: white; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-top: 8px; display: inline-block; }
+        
+        .original-price { text-decoration: line-through; opacity: 0.5; font-size: 12px; color: #64748b; }
+        .discount-price { color: #ef4444; font-weight: bold; font-size: 18px; }
+        .price-container { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Pantalla 1: Inicio / Home -->
+    <div id="home" class="screen active">
+        <header><h2>Vecino Cercano</h2></header>
+        <p>¡Hola! ¿Qué necesitás hoy para tu casa en Santa Fe?</p>
+        <div class="card" onclick="showScreen('explore')">
+            <h3>Comercios destacados</h3>
+            <p>Ver tiendas abiertas en tu barrio ahora.</p>
+        </div>
+        <div class="card" style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); border: none; cursor: pointer;" onclick="viewBakery()">
+            <h3 style="color: white; margin-top: 0;">Ofertas del día</h3>
+            <p style="color: white;">Panadería "El Sol" - 20% en facturas</p>
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <h3 style="color: #6366f1; margin-bottom: 12px;">🏪 Comercios Abiertos</h3>
+            <div class="store-list">
+                <div class="store-item">
+                    <div class="store-header">
+                        <span class="store-name">Almacén "La Esquina"</span>
+                        <span class="store-status">ABIERTO</span>
+                    </div>
+                    <div class="store-details">
+                        <span class="store-hours">⏰ 7:00 - 22:00</span>
+                        <span class="store-distance">📍 0.5 km</span>
+                    </div>
+                </div>
+                
+                <div class="store-item">
+                    <div class="store-header">
+                        <span class="store-name">Panadería "El Sol"</span>
+                        <span class="store-status">ABIERTO</span>
+                    </div>
+                    <div class="store-details">
+                        <span class="store-hours">⏰ 6:00 - 20:00</span>
+                        <span class="store-distance">📍 0.8 km</span>
+                    </div>
+                </div>
+                
+                <div class="store-item">
+                    <div class="store-header">
+                        <span class="store-name">Verdulería "Fresco"</span>
+                        <span class="store-status">ABIERTO</span>
+                    </div>
+                    <div class="store-details">
+                        <span class="store-hours">⏰ 8:00 - 19:00</span>
+                        <span class="store-distance">📍 1.2 km</span>
+                    </div>
+                </div>
+                
+                <div class="store-item">
+                    <div class="store-header">
+                        <span class="store-name">Carnicería "Premium"</span>
+                        <span class="store-status">ABIERTO</span>
+                    </div>
+                    <div class="store-details">
+                        <span class="store-hours">⏰ 7:30 - 20:30</span>
+                        <span class="store-distance">📍 1.5 km</span>
+                    </div>
+                </div>
+                
+                <div class="store-item">
+                    <div class="store-header">
+                        <span class="store-name">Farmacia "Salud"</span>
+                        <span class="store-status">ABIERTO</span>
+                    </div>
+                    <div class="store-details">
+                        <span class="store-hours">⏰ 8:00 - 21:00</span>
+                        <span class="store-distance">📍 0.3 km</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla 2: Explorar comercios -->
+    <div id="explore" class="screen">
+        <header><h2>Explorar</h2></header>
+        <div class="category-grid">
+            <div class="category-item" onclick="viewVegetables()">🍎<br>Verdulería</div>
+            <div class="category-item" onclick="viewButcher()">🥩<br>Carnicería</div>
+            <div class="category-item" onclick="viewBakery()">🍞<br>Panadería</div>
+            <div class="category-item" onclick="viewGrocery()">🛒<br>Almacén</div>
+        </div>
+        <button class="btn" style="background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);" onclick="showScreen('home')">Volver</button>
+    </div>
+
+    <!-- Pantalla 3: Detalle del comercio + productos -->
+    <div id="detail" class="screen">
+        <header><h2 id="storeTitle">Almacén "La Esquina"</h2></header>
+        <p>Stock actualizado hace 10 min.</p>
+        <div id="storeProducts"></div>
+        <button class="btn" style="background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);" onclick="showScreen('confirm')">Ver carrito (0)</button>
+        <button class="btn" style="background: linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%);" onclick="showScreen('explore')">Volver</button>
+    </div>
+
+    <!-- Pantalla 4: Confirmar pedido -->
+    <div id="confirm" class="screen">
+        <header><h2>Tu Carrito</h2></header>
+        <div id="cartItems" style="margin-bottom: 20px;">
+            <!-- Los items del carrito aparecerán aquí -->
+        </div>
+        <div class="card">
+            <p><strong>Total: $</strong><span id="totalPrice">0</span></p>
+        </div>
+        <p>📍 Envío a: Barrio Constituyentes, Santa Fe</p>
+        <button class="btn" onclick="confirmOrder()">Confirmar Compra</button>
+        <button class="btn" style="background: linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%);" onclick="showScreen('detail')">Seguir comprando</button>
+        <button class="btn" style="background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);" onclick="clearCart(); showScreen('home')">Cancelar</button>
+    </div>
+
+    <!-- Pantalla 5: Perfil de usuario -->
+    <div id="profile" class="screen">
+        <header><h2>Mi Perfil</h2></header>
+        
+        <div class="profile-header">
+            <div class="avatar">👤</div>
+            <p class="profile-name">Juan García</p>
+            <p class="profile-email">juan@email.com</p>
+        </div>
+        
+        <div class="card">
+            <p class="section-title">📍 Datos de Contacto</p>
+            <div class="info-row">
+                <span class="info-label">Teléfono</span>
+                <span class="info-value">+54 9 342 456-7890</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Dirección</span>
+                <span class="info-value">Barrio Constituyentes</span>
+            </div>
+            <button class="edit-btn" onclick="alert('Editar perfil - Próximamente')">Editar</button>
+        </div>
+        
+        <div class="card">
+            <p class="section-title">💳 Dirección de Envío</p>
+            <div class="info-row">
+                <span class="info-label">Dirección Principal</span>
+                <span class="info-value">✓ Principal</span>
+            </div>
+            <p style="font-size: 12px; color: #64748b; margin: 10px 0;">Barrio Constituyentes 1234, Santa Fe</p>
+            <button class="edit-btn" onclick="alert('Editar dirección - Próximamente')">Editar Dirección</button>
+        </div>
+        
+        <div class="card">
+            <p class="section-title">📋 Últimos Pedidos</p>
+            <div class="order-item">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="font-weight: bold;">Pedido #001</span>
+                    <span class="order-amount">$3000</span>
+                </div>
+                <p class="order-date">Hace 2 días - Entregado ✓</p>
+            </div>
+            <div class="order-item">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="font-weight: bold;">Pedido #002</span>
+                    <span class="order-amount">$2500</span>
+                </div>
+                <p class="order-date">Hace 5 días - Entregado ✓</p>
+            </div>
+        </div>
+        
+        <button class="btn" style="background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);" onclick="alert('Cerrar sesión - Próximamente'); showScreen('home')">Cerrar Sesión</button>
+    </div>
+
+    <!-- Navegación Inferior Simbolica -->
+    <div class="footer-nav">
+        <div class="nav-item" onclick="showScreen('home')">Inicio</div>
+        <div class="nav-item" onclick="showScreen('explore')">Buscar</div>
+        <div class="nav-item" onclick="showScreen('profile')">Perfil</div>
+    </div>
+</div>
+
+<script>
+    let cart = [];
+    
+    let storesData = {
+        bakery: {
+            title: "Panaderia El Sol",
+            products: [
+                { name: "Facturas Surtidas", price: 800, isOffer: true, discount: "20%" },
+                { name: "Pan Francés", price: 450, isOffer: false }
+            ]
+        },
+        grocery: {
+            title: "Almacen La Esquina",
+            products: [
+                { name: "Leche Entera 1L", price: 1200, isOffer: false },
+                { name: "Yerba Mate 500g", price: 1800, isOffer: false }
+            ]
+        },
+        vegetables: {
+            title: "Verduleria Fresco",
+            products: [
+                { name: "Tomates Frescos kg", price: 350, isOffer: false },
+                { name: "Lechuga Variada", price: 200, isOffer: false }
+            ]
+        },
+        butcher: {
+            title: "Carniceria Premium",
+            products: [
+                { name: "Asado de Tira kg", price: 2500, isOffer: false },
+                { name: "Carne Molida kg", price: 1800, isOffer: false }
+            ]
+        }
+    };
+
+    function showScreen(screenId) {
+        // Ocultar todas las pantallas
+        const screens = document.querySelectorAll('.screen');
+        screens.forEach(s => s.classList.remove('active'));
+        
+        // Mostrar la seleccionada
+        document.getElementById(screenId).classList.add('active');
+        
+        // Actualizar carrito si vamos a confirm
+        if (screenId === 'confirm') {
+            updateCartDisplay();
+        }
+    }
+    
+    function renderStoreProducts(storeKey) {
+        const store = storesData[storeKey];
+        const container = document.getElementById('storeProducts');
+        const title = document.getElementById('storeTitle');
+        
+        title.textContent = store.title;
+        
+        let html = '';
+        store.products.forEach(product => {
+            let cardClass = product.isOffer ? 'product-offer' : '';
+            let priceHtml = '';
+            
+            if (product.isOffer) {
+                const discountPercent = parseInt(product.discount);
+                const discountedPrice = Math.round(product.price * (1 - discountPercent / 100));
+                priceHtml = `
+                    <div class="price-container">
+                        <span class="discount-price">$${discountedPrice}</span>
+                        <span class="original-price">$${product.price}</span>
+                    </div>
+                `;
+            } else {
+                priceHtml = `<span style="font-weight:bold;">$${product.price}</span>`;
+            }
+            
+            html += `
+                <div class="card ${cardClass}">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <span>${product.name}</span>
+                        ${priceHtml}
+                    </div>
+                    ${product.isOffer ? `<div class="product-offer-badge">Oferta: ${product.discount} OFF</div>` : ''}
+                    <button class="btn" onclick="addToCart('${product.name}', ${product.price})">Agregar al carrito</button>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+    }
+    
+    function viewBakery() {
+        renderStoreProducts('bakery');
+        showScreen('detail');
+    }
+    
+    function viewGrocery() {
+        renderStoreProducts('grocery');
+        showScreen('detail');
+    }
+    
+    function viewVegetables() {
+        renderStoreProducts('vegetables');
+        showScreen('detail');
+    }
+    
+    function viewButcher() {
+        renderStoreProducts('butcher');
+        showScreen('detail');
+    }
+
+    function addToCart(productName, price) {
+        // Buscar si el producto ya existe en el carrito
+        const existingItem = cart.find(item => item.name === productName);
+        
+        if (existingItem) {
+            existingItem.quantity += 1;
+        } else {
+            cart.push({
+                name: productName,
+                price: price,
+                quantity: 1
+            });
+        }
+        
+        updateCartButton();
+        alert(`${productName} agregado al carrito`);
+    }
+
+    function updateCartButton() {
+        const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+        const btn = document.querySelector('button[onclick="showScreen(\'confirm\')"]');
+        if (btn) {
+            btn.textContent = `Ver carrito (${totalItems})`;
+        }
+    }
+
+    function updateCartDisplay() {
+        const cartItemsContainer = document.getElementById('cartItems');
+        const totalPriceSpan = document.getElementById('totalPrice');
+        
+        if (cart.length === 0) {
+            cartItemsContainer.innerHTML = '<p style="text-align: center; color: #999;">Tu carrito está vacío</p>';
+            totalPriceSpan.textContent = '0';
+            return;
+        }
+        
+        let html = '';
+        let total = 0;
+        
+        cart.forEach((item, index) => {
+            const itemTotal = item.price * item.quantity;
+            total += itemTotal;
+            
+            html += `
+                <div class="cart-item">
+                    <div class="cart-item-header">
+                        <span class="cart-item-name">${item.name}</span>
+                        <span class="cart-item-price">$${itemTotal}</span>
+                    </div>
+                    <div class="cart-item-qty">
+                        <button class="qty-btn" onclick="decreaseQuantity(${index})">−</button>
+                        <span class="qty-display">${item.quantity}x</span>
+                        <button class="qty-btn" onclick="increaseQuantity(${index})">+</button>
+                        <button class="remove-btn" onclick="removeFromCart(${index})">Eliminar</button>
+                    </div>
+                </div>
+            `;
+        });
+        
+        cartItemsContainer.innerHTML = html;
+        totalPriceSpan.textContent = total;
+    }
+
+    function increaseQuantity(index) {
+        cart[index].quantity += 1;
+        updateCartDisplay();
+        updateCartButton();
+    }
+
+    function decreaseQuantity(index) {
+        if (cart[index].quantity > 1) {
+            cart[index].quantity -= 1;
+        } else {
+            removeFromCart(index);
+        }
+        updateCartDisplay();
+        updateCartButton();
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        updateCartDisplay();
+        updateCartButton();
+    }
+
+    function clearCart() {
+        cart = [];
+        updateCartButton();
+    }
+
+    function confirmOrder() {
+        if (cart.length === 0) {
+            alert('Tu carrito está vacío');
+            return;
+        }
+        const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        alert(`¡Pedido confirmado por $${total}! El comerciante recibirá tu orden en breve.`);
+        clearCart();
+        showScreen('home');
+    }
+    
+    // Inicializar productos del almacén al cargar la página
+    window.addEventListener('DOMContentLoaded', function() {
+        renderStoreProducts('grocery');
+    });
+</script>
+
+</body>
+</html>
